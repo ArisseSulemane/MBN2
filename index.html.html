@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MOZ BUSINESS NETWORK</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #050505; color: #e0e0e0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .glass { background: rgba(15, 15, 15, 0.98); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(12px); }
+        .silver-btn { background: linear-gradient(180deg, #fff 0%, #aaa 100%); color: #000; font-weight: 800; transition: 0.2s; }
+        .silver-btn:active { transform: scale(0.96); opacity: 0.8; }
+        .silver-text { background: linear-gradient(180deg, #fff 0%, #888 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .modal { display: none; position: fixed; z-index: 1000; inset: 0; background: rgba(0,0,0,0.98); align-items: center; justify-content: center; padding: 20px; }
+        .active-modal { display: flex; }
+        input, select, textarea { background: #111 !important; border: 1px solid #333 !important; color: #fff !important; border-radius: 14px !important; width: 100%; padding: 14px; outline: none; margin-bottom: 12px; font-size: 15px; }
+        .card-negocio { background: #0d0d0d; border: 1px solid #1a1a1a; border-radius: 28px; overflow: hidden; width: 100%; max-width: 380px; margin: 0 auto 20px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .img-preview { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; display: none; border: 1px solid rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen items-center">
+
+    <header class="w-full p-4 border-b border-white/5 glass sticky top-0 z-50 flex flex-col items-center">
+        <div class="w-full max-w-md flex justify-between items-center mb-3">
+            <h1 class="text-xl font-black italic silver-text tracking-tighter uppercase leading-none">MOZ BUSINESS<br><span class="text-zinc-600 text-sm">NETWORK</span></h1>
+            <div class="flex gap-2">
+                <button onclick="abrirModal('modalRenovar')" class="text-[9px] border border-zinc-800 px-3 py-2 rounded-full uppercase text-zinc-400 font-bold">Reativar</button>
+                <button onclick="abrirModal('modalCadastro')" class="silver-btn text-[9px] px-4 py-2 rounded-full uppercase">Anunciar</button>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-2 mb-3">
+            <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+            </span>
+            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest"><span id="user-online">3</span> Profissionais Online</span>
+        </div>
+
+        <div class="w-full max-w-md flex flex-col gap-2">
+            <div class="flex gap-2 no-scrollbar overflow-x-auto">
+                <select id="filtro-provincia" class="!mb-0 !py-2 !text-[11px] !w-full"><option value="">Província</option></select>
+                <select id="filtro-cidade" class="!mb-0 !py-2 !text-[11px] !w-full"><option value="">Cidade</option></select>
+            </div>
+            <select id="filtro-categoria" onchange="filtrar()" class="!mb-0 !py-2 !text-[11px] !w-full">
+                <option value="">Todas Categorias</option>
+                <option value="Serviços">Serviços</option>
+                <option value="Comércio">Comércio</option>
+                <option value="Restauração">Restauração</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Construção">Construção</option>
+                <option value="Tecnologia">Tecnologia</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="w-full flex-1 p-4 max-w-md">
+        <div id="feed-negocios" class="flex flex-col items-center"></div>
+    </main>
+
+    <div id="modalCadastro" class="modal">
+        <div class="glass p-6 rounded-[32px] w-full max-w-sm border border-white/10">
+            <h2 class="font-black silver-text uppercase italic text-xl mb-4 text-center leading-tight">Novo Registro</h2>
+            <div class="max-h-[50vh] overflow-y-auto pr-2 no-scrollbar">
+                <input type="text" id="c-nome" placeholder="Nome Comercial">
+                <select id="c-categoria">
+                    <option value="">Categoria</option>
+                    <option value="Serviços">Serviços</option>
+                    <option value="Comércio">Comércio</option>
+                    <option value="Restauração">Restauração</option>
+                    <option value="Saúde">Saúde</option>
+                    <option value="Construção">Construção</option>
+                    <option value="Tecnologia">Tecnologia</option>
+                </select>
+                <textarea id="c-desc" placeholder="Descrição rápida..." rows="2"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="c-provincia"><option value="">Província</option></select>
+                    <select id="c-cidade"><option value="">Cidade</option></select>
+                </div>
+                <input type="number" id="c-contacto" placeholder="WhatsApp (8x...)">
+                <div class="bg-zinc-900/50 p-3 rounded-2xl border border-zinc-800 flex justify-between items-center mt-2">
+                    <label class="text-[10px] text-zinc-500 font-bold uppercase">Foto Principal</label>
+                    <input type="file" id="f-negocio" onchange="preview(this, 'p1')" class="hidden">
+                    <button onclick="document.getElementById('f-negocio').click()" class="text-[10px] text-white underline">Subir</button>
+                    <img id="p1" class="img-preview ml-2">
+                </div>
+                <select id="c-plano" class="mt-4">
+                    <option value="599">30 Dias - 599 MT</option>
+                    <option value="1200">90 Dias - 1200 MT</option>
+                </select>
+            </div>
+            <button onclick="iniciarFluxo()" class="silver-btn w-full py-4 rounded-2xl font-black uppercase mt-4">Pagar e Listar</button>
+            <button onclick="fecharModais()" class="w-full text-zinc-600 text-[11px] py-4 uppercase">Voltar</button>
+        </div>
+    </div>
+
+    <div id="modalMpesa" class="modal">
+        <div class="glass p-8 rounded-[32px] w-full max-w-xs text-center border border-red-500/20">
+            <div class="text-red-600 text-4xl font-black mb-1 italic">M-PESA</div>
+            <div id="pay-amount" class="text-4xl font-black text-white mb-8 italic">0 MT</div>
+            <form id="formMpesa">
+                <input type="hidden" name="carteira" value="dc96f908435e">
+                <input type="hidden" id="v-final" name="valor" value="">
+                <input type="number" name="numero" placeholder="84XXXXXXX" required class="text-center text-xl font-bold bg-transparent border-b border-zinc-800 w-full mb-6 py-2 outline-none">
+                <button type="submit" id="btnPay" class="w-full bg-red-600 text-white py-5 rounded-2xl font-black uppercase">Confirmar PIN</button>
+            </form>
+            <p class="text-[9px] text-zinc-500 mt-6 uppercase">Confirme o PIN no telemóvel</p>
+        </div>
+    </div>
+
+    <div id="modalSucesso" class="modal">
+        <div class="glass p-8 rounded-[32px] w-full max-w-xs text-center border border-green-500/20">
+            <div class="text-5xl mb-4">✨</div>
+            <h2 class="text-xl font-black text-white mb-2 uppercase italic leading-tight">PUBLICADO!</h2>
+            <p class="text-zinc-500 text-[10px] mb-4 uppercase">CÓDIGO DE REATIVAÇÃO:</p>
+            <div id="id-final" class="bg-white/5 p-4 rounded-2xl text-lg font-mono font-black text-white border border-white/10 mb-6 italic tracking-widest uppercase">---</div>
+            <button onclick="location.reload()" class="w-full silver-btn py-4 rounded-2xl font-black uppercase">Finalizar</button>
+        </div>
+    </div>
+
+    <div id="modalRenovar" class="modal">
+        <div class="glass p-6 rounded-[32px] w-full max-w-sm text-center">
+            <h2 class="silver-text font-black uppercase italic text-xl mb-4">Reativar</h2>
+            <input type="text" id="r-id" placeholder="CÓDIGO ID DO NEGÓCIO" class="text-center font-mono">
+            <select id="r-plano">
+                <option value="599">Renovar 30 Dias - 599 MT</option>
+                <option value="1200">Renovar 90 Dias - 1200 MT</option>
+            </select>
+            <button onclick="iniciarReativacao()" class="silver-btn w-full py-4 rounded-2xl font-black uppercase mt-2">Pagar Renovação</button>
+            <button onclick="fecharModais()" class="w-full text-zinc-600 text-[11px] py-4 uppercase">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDQlFDGM0XW9BEqVfAVL73xUHXRBL3QLMU",
+            authDomain: "moz-business-network.firebaseapp.com",
+            databaseURL: "https://moz-business-network-default-rtdb.firebaseio.com",
+            projectId: "moz-business-network",
+            storageBucket: "moz-business-network.firebasestorage.app",
+            messagingSenderId: "158522488849",
+            appId: "1:158522488849:web:976344e2d2d90b341759b0",
+            measurementId: "G-YP1PYQZFJX"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const geoData = {
+            "Maputo": ["C. Maputo", "Matola", "Marracuene", "Boane"],
+            "Gaza": ["Xai-Xai", "Chókwè", "Macia"],
+            "Inhambane": ["Inhambane", "Maxixe", "Vilankulo"],
+            "Sofala": ["Beira", "Dondo"],
+            "Manica": ["Chimoio", "Manica"],
+            "Tete": ["Tete", "Songo"],
+            "Zambézia": ["Quelimane", "Mocuba"],
+            "Nampula": ["Nampula", "Nacala"],
+            "Niassa": ["Lichinga", "Cuamba"],
+            "Cabo Delgado": ["Pemba", "Montepuez"]
+        };
+
+        let tempNegocio = null;
+        let flowType = '';
+        let flowID = '';
+
+        const pSel = [document.getElementById('filtro-provincia'), document.getElementById('c-provincia')];
+        pSel.forEach(s => { for(let p in geoData) s.add(new Option(p, p)); });
+        document.getElementById('filtro-provincia').onchange = (e) => updateCidades(e.target.value, 'filtro-cidade');
+        document.getElementById('c-provincia').onchange = (e) => updateCidades(e.target.value, 'c-cidade');
+
+        function updateCidades(p, target) {
+            const s = document.getElementById(target);
+            s.innerHTML = '<option value="">Cidade</option>';
+            if(geoData[p]) geoData[p].forEach(c => s.add(new Option(c, c)));
+            if(target === 'filtro-cidade') filtrar();
+        }
+
+        function preview(input, imgId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => { const img = document.getElementById(imgId); img.src = e.target.result; img.style.display = 'block'; };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function abrirModal(id) { document.getElementById(id).classList.add('active-modal'); }
+        function fecharModais() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('active-modal')); }
+
+        let rawData = [];
+        db.ref('negocios').on('value', snap => {
+            rawData = []; snap.forEach(c => { let d = c.val(); d.id = c.key; rawData.push(d); });
+            filtrar();
+        });
+
+        function filtrar() {
+            const p = document.getElementById('filtro-provincia').value;
+            const c = document.getElementById('filtro-cidade').value;
+            const cat = document.getElementById('filtro-categoria').value;
+            const list = rawData.filter(b => (!p || b.provincia === p) && (!c || b.cidade === c) && (!cat || b.categoria === cat));
+            const feed = document.getElementById('feed-negocios');
+            feed.innerHTML = '';
+            list.forEach(b => {
+                if (new Date(b.dataExpiracao) > new Date()) {
+                    feed.innerHTML += `
+                        <div class="card-negocio">
+                            <img src="${b.urlNegocio}" class="w-full h-56 object-cover">
+                            <div class="p-6 text-center">
+                                <span class="text-[9px] bg-zinc-900 text-zinc-500 px-3 py-1 rounded-full uppercase font-black mb-3 inline-block">${b.cidade}</span>
+                                <h3 class="font-black text-white uppercase italic text-xl mb-1">${b.nome}</h3>
+                                <p class="text-xs text-zinc-500 mb-6 uppercase">${b.descricao}</p>
+                                <a href="https://wa.me/258${b.contacto}" target="_blank" class="w-full silver-btn py-4 rounded-2xl text-[11px] font-black uppercase inline-block">WhatsApp</a>
+                            </div>
+                        </div>`;
+                }
+            });
+        }
+
+        async function iniciarFluxo() {
+            const f = document.getElementById('f-negocio').files[0];
+            const n = document.getElementById('c-nome').value;
+            if(!n || !f) return alert("Preencha Nome e Foto!");
+
+            fecharModais();
+            const fd = new FormData();
+            fd.append("file", f); fd.append("upload_preset", "fotoskjl");
+            
+            try {
+                const res = await fetch('https://api.cloudinary.com/v1_1/dshrd3yjl/image/upload', {method:'POST', body:fd});
+                const d = await res.json();
+
+                const v = document.getElementById('c-plano').value;
+                tempNegocio = {
+                    nome: n, categoria: document.getElementById('c-categoria').value,
+                    descricao: document.getElementById('c-desc').value,
+                    provincia: document.getElementById('c-provincia').value,
+                    cidade: document.getElementById('c-cidade').value,
+                    contacto: document.getElementById('c-contacto').value,
+                    urlNegocio: d.secure_url,
+                    dataExpiracao: new Date(Date.now() + (v == "1200" ? 90 : 30) * 86400000).toISOString()
+                };
+
+                flowType = 'CADASTRO';
+                document.getElementById('v-final').value = v;
+                document.getElementById('pay-amount').innerText = v + " MT";
+                abrirModal('modalMpesa');
+            } catch (err) {
+                alert("Erro ao carregar imagem.");
+            }
+        }
+
+        function iniciarReativacao() {
+            flowID = document.getElementById('r-id').value.trim();
+            if(!flowID) return alert("Insira o ID!");
+            flowType = 'REATIVAR';
+            const v = document.getElementById('r-plano').value;
+            document.getElementById('v-final').value = v;
+            document.getElementById('pay-amount').innerText = v + " MT";
+            fecharModais(); abrirModal('modalMpesa');
+        }
+
+        document.getElementById('formMpesa').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnPay');
+            btn.disabled = true; btn.innerText = "SOLICITANDO...";
+
+            try {
+                await fetch('https://paygate.misales.co.mz/v1x/c2b.php', { method: 'POST', body: new FormData(e.target) });
+                alert("Confirme o PIN agora no seu telemóvel!");
+                executarAcaoFinal();
+            } catch (err) {
+                executarAcaoFinal();
+            }
+        };
+
+        async function executarAcaoFinal() {
+            if (flowType === 'CADASTRO') {
+                const ref = await db.ref('negocios').push(tempNegocio);
+                document.getElementById('id-final').innerText = ref.key;
+                fecharModais();
+                abrirModal('modalSucesso');
+            } else if (flowType === 'REATIVAR') {
+                const dias = document.getElementById('v-final').value == "1200" ? 90 : 30;
+                await db.ref('negocios/'+flowID).update({ dataExpiracao: new Date(Date.now() + dias*86400000).toISOString() });
+                alert("Reativado com Sucesso!"); 
+                location.reload();
+            }
+        }
+
+        const listRef = db.ref("users_online");
+        const myPresence = listRef.push(true);
+        myPresence.onDisconnect().remove();
+        listRef.on("value", (snap) => {
+            document.getElementById('user-online').innerText = (2 + snap.numChildren()).toLocaleString();
+        });
+    </script>
+</body>
+</html>
